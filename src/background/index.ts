@@ -294,6 +294,24 @@ async function initialize(): Promise<void> {
 }
 
 /**
+ * Hibernate all non-active session-restored tabs at browser startup.
+ * Respects all existing protection rules (pinned, audio, whitelist, etc.)
+ */
+async function hibernateStartupTabs(settings: Settings): Promise<void> {
+  const windows = await chrome.windows.getAll({ populate: true })
+  for (const window of windows) {
+    if (!window.tabs) continue
+    for (const tab of window.tabs) {
+      if (!tab.id || tab.active || tab.discarded) continue
+      const check = await canSuspendTab(tab, settings)
+      if (check.canSuspend) {
+        await suspendTab(tab.id)
+      }
+    }
+  }
+}
+
+/**
  * Set up the suspension check alarm
  */
 async function setupSuspensionAlarm(): Promise<void> {
@@ -1545,8 +1563,13 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 /**
  * Handle service worker startup (wake from termination)
  */
-chrome.runtime.onStartup.addListener(() => {
+chrome.runtime.onStartup.addListener(async () => {
   // Don't call initialize() here - it runs at the bottom of the script
+  await initReady
+  const settings = await settingsStorage.get()
+  if (settings.suspension.hibernateOnStartup) {
+    await hibernateStartupTabs(settings)
+  }
 })
 
 // Handle keyboard commands

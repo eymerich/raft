@@ -695,6 +695,22 @@ export function App() {
 
                     {/* Form detection feature hidden until implemented */}
                   </div>
+
+                  <label class="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={settings.suspension.hibernateOnStartup}
+                      onChange={(e) =>
+                        handleSettingChange({
+                          suspension: {
+                            hibernateOnStartup: (e.target as HTMLInputElement).checked,
+                          },
+                        })
+                      }
+                      class="w-4 h-4 rounded border-raft-300 text-raft-600 focus:ring-raft-500"
+                    />
+                    <span class="text-raft-700">Hibernate tabs when Chrome starts</span>
+                  </label>
                 </div>
               </section>
 
